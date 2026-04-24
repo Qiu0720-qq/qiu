@@ -1,0 +1,2 @@
+"""Device adapter registry."""
+

@@ -1,0 +1,49 @@
+server:
+  host: 0.0.0.0
+  port: 8000
+
+database:
+  sqlite_path: data/app.db
+
+logging:
+  level: INFO
+  file: logs/app.log
+
+devices:
+  - id: rtk_bt_1
+    name: RTK Bluetooth Serial
+    type: rtk
+    enabled: true
+    protocol: bluetooth_serial
+    com_port: COM6
+    baudrate: 115200
+    bt_mac: A8:41:F4:F2:5C:86
+    auth_required: true
+    reconnect_interval: 3
+    timeout: 10
+    parse_rules: {}
+
+  - id: ts_rts_1
+    name: Total Station RTS Server
+    type: total_station
+    enabled: true
+    protocol: rts
+    auto_connect: true
+    mode: tcp_server
+    ip: 0.0.0.0
+    port: 9101
+    reconnect_interval: 3
+    timeout: 10
+    command_timeout: 5
+    receive_encoding: utf-8
+    line_ending: "\r\n"
+    hex_dump: true
+    startup_commands: []
+    parse_rules: {}
+
+websocket:
+  enabled: true
+
+storage:
+  save_raw_messages: true
+  save_parsed_messages: true

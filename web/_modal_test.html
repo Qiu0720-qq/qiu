@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body { margin: 0; background: #07111c; color: #e6eef7; font-family: sans-serif; }
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(6px);
+  pointer-events: all;
+}
+.modal-overlay.modal-open { display: flex !important; }
+.modal-dialog { width: 420px; background: #0c1a2b; border: 1px solid rgba(137,171,205,0.18); border-radius: 22px; padding: 22px 24px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-close { background: none; border: none; color: #90a7c0; font-size: 22px; cursor: pointer; }
+.modal-actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+.button { border: none; border-radius: 14px; padding: 12px 14px; font-weight: 700; cursor: pointer; }
+.primary { background: linear-gradient(135deg,#168cff,#2bd0ff); color: #04111c; }
+.secondary { background: rgba(60,195,255,0.16); color: #3cc3ff; }
+input { width: 100%; border: 1px solid rgba(137,171,205,0.18); border-radius: 14px; padding: 12px 14px; color: #e6eef7; background: rgba(255,255,255,0.04); box-sizing: border-box; margin-bottom: 10px; }
+#status { margin-top: 20px; padding: 12px 16px; background: rgba(255,255,255,0.05); border-radius: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div style="padding:40px">
+  <h2>Modal Behavior Test</h2>
+  <p style="color:#90a7c0">Click the button below. You should see a full-screen dark overlay with the dialog centered on top.</p>
+  <button class="button secondary" id="openBtn">Power Search Setting</button>
+  <div id="status">&#9679; Background is interactive — modal is closed.</div>
+</div>
+
+<!-- Modal: direct child of body, position:fixed covers full viewport -->
+<div id="modalPs" class="modal-overlay">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h3>PS Window Parameters</h3>
+      <button class="modal-close" id="closeX">&times;</button>
+    </div>
+    <label style="color:#90a7c0;font-size:12px;text-transform:uppercase;letter-spacing:.08em">dCenterHz (degree)</label>
+    <input type="text" placeholder="e.g. 40">
+    <label style="color:#90a7c0;font-size:12px;text-transform:uppercase;letter-spacing:.08em">dCenterV (degree)</label>
+    <input type="text" placeholder="e.g. 10">
+    <label style="color:#90a7c0;font-size:12px;text-transform:uppercase;letter-spacing:.08em">dRangeHz (degree)</label>
+    <input type="text" placeholder="e.g. 5">
+    <label style="color:#90a7c0;font-size:12px;text-transform:uppercase;letter-spacing:.08em">dRangeV (degree)</label>
+    <input type="text" placeholder="e.g. 5">
+    <div class="modal-actions">
+      <button class="button primary" id="saveBtn">Save &amp; Set Window</button>
+      <button class="button secondary" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const modal = document.getElementById("modalPs");
+const status = document.getElementById("status");
+
+function openModal() {
+  modal.classList.add("modal-open");
+  document.body.style.overflow = "hidden";
+  status.textContent = "✓ Modal OPEN — backdrop visible, background is non-interactive";
+  status.style.color = "#3cc3ff";
+}
+function closeModal() {
+  modal.classList.remove("modal-open");
+  document.body.style.overflow = "";
+  status.textContent = "● Background is interactive — modal is closed.";
+  status.style.color = "";
+}
+
+document.getElementById("openBtn").addEventListener("click", openModal);
+document.getElementById("closeX").addEventListener("click", closeModal);
+document.getElementById("cancelBtn").addEventListener("click", closeModal);
+document.getElementById("saveBtn").addEventListener("click", closeModal);
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+</script>
+</body>
+</html>

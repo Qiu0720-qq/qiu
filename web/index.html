@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RTKServer Engineering Console</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Engineering Monitoring Console</p>
+        <h1>RTK + Total Station Local Server</h1>
+        <p class="subtitle">Local monitoring for RTK Bluetooth NMEA and total station RTS over TCP.</p>
+      </div>
+      <div class="topbar-metrics">
+        <div class="metric">
+          <span class="metric-label">Service</span>
+          <strong id="serverBadge" class="status-pill wait">Checking</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Now</span>
+          <strong id="serverTime">-</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Online Devices</span>
+          <strong id="onlineCount">0 / 0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="dashboard">
+      <aside class="panel device-panel">
+        <div class="panel-head">
+          <h2>Devices</h2>
+          <span id="deviceCount">0 devices</span>
+        </div>
+        <div id="deviceList" class="device-list"></div>
+      </aside>
+
+      <section class="center-stack">
+        <article class="panel data-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Total Station / RTS</h2>
+              <p class="panel-note">TCP long connection, RTS command testing, raw ASCII and HEX response inspection.</p>
+            </div>
+            <div class="panel-badges">
+              <span id="tsState" class="status-pill wait">TS disconnected</span>
+            </div>
+          </div>
+          <p id="tsStatusNote" class="panel-note">Waiting for total station connection...</p>
+
+          <!-- Station Setup -->
+          <section class="station-setup">
+            <h3 class="station-setup-title">Station Setup</h3>
+            <div class="station-setup-row">
+              <button id="btnRtkCapture" class="button secondary">RTK</button>
+              <span id="rtkCaptureStatus" class="station-status-note">—</span>
+            </div>
+            <div class="station-coord-grid">
+              <label class="station-label">
+                <span>E0</span>
+                <input id="stE0" type="number" step="any" class="text-input station-input" placeholder="East">
+              </label>
+              <label class="station-label">
+                <span>N0</span>
+                <input id="stN0" type="number" step="any" class="text-input station-input" placeholder="North">
+              </label>
+              <label class="station-label">
+                <span>H0</span>
+                <input id="stH0" type="number" step="any" class="text-input station-input" placeholder="Height">
+              </label>
+            </div>
+
+            <!-- Backsight Setup -->
+            <div class="bs-section">
+              <div class="bs-header">Backsight Setup</div>
+              <p class="bs-hint">Aim at backsight point before setting orientation</p>
+              <div class="station-coord-grid">
+                <label class="station-label">
+                  <span>BS E</span>
+                  <input id="bsE" type="number" step="any" class="text-input station-input" placeholder="Easting">
+                </label>
+                <label class="station-label">
+                  <span>BS N</span>
+                  <input id="bsN" type="number" step="any" class="text-input station-input" placeholder="Northing">
+                </label>
+                <label class="station-label">
+                  <span>BS H</span>
+                  <input id="bsH" type="number" step="any" class="text-input station-input" placeholder="Height (opt)">
+                </label>
+              </div>
+              <div class="station-setup-row">
+                <button id="btnBsOrient" class="button secondary">Set Backsight Orientation</button>
+              </div>
+              <div id="bsAzimuthDisplay" class="bs-azimuth-display" style="display:none">
+                <span class="bs-az-label">Azimuth:</span>
+                <span id="bsAzDeg">—</span>°&nbsp;/&nbsp;<span id="bsAzRad">—</span> rad
+              </div>
+              <p id="bsOrientStatus" class="station-status-note"></p>
+            </div>
+
+            <div class="station-coord-grid" style="margin-top:0">
+              <label class="station-label">
+                <span>HI</span>
+                <input id="stHI" type="number" step="any" class="text-input station-input" placeholder="Instr. height">
+              </label>
+              <label class="station-label">
+                <span>HT</span>
+                <input id="stHT" type="number" step="any" class="text-input station-input" placeholder="Target height">
+              </label>
+            </div>
+            <div class="station-setup-row">
+              <button id="btnStationSet" class="button primary">Set</button>
+              <span id="stationSetStatus" class="station-status-note">—</span>
+            </div>
+          </section>
+
+          <div id="tsFields" class="field-grid"></div>
+          <div class="response-grid">
+            <div class="response-card">
+              <span class="metric-label">Last Raw Response ASCII</span>
+              <pre id="tsResponseAscii" class="response-pane">Waiting for RTS response...</pre>
+            </div>
+            <div class="response-card">
+              <span class="metric-label">Last Raw Response HEX</span>
+              <pre id="tsResponseHex" class="response-pane">Waiting for RTS response...</pre>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel data-panel">
+          <div class="panel-head">
+            <div>
+              <h2>GNSS / RTK</h2>
+              <p class="panel-note">Latitude, longitude, altitude, fix type and source messages.</p>
+            </div>
+            <div class="panel-badges">
+              <span id="rtkState" class="status-pill wait">Data Link disconnected</span>
+              <span id="rtkAuthState" class="status-pill wait">Auth not_started</span>
+            </div>
+          </div>
+          <p id="rtkStatusNote" class="panel-note">Waiting for RTK data...</p>
+          <div id="rtkFields" class="field-grid"></div>
+          <details class="raw-block">
+            <summary>Raw NMEA</summary>
+            <pre id="rtkRaw">Waiting for RTK data...</pre>
+          </details>
+        </article>
+      </section>
+
+      <aside class="panel control-panel">
+        <div class="panel-head">
+          <h2>Controls</h2>
+          <button id="reloadConfigBtn" class="button secondary">Reload Config</button>
+        </div>
+
+        <section class="control-group">
+          <h3>Connection Control</h3>
+          <div class="button-grid">
+            <button class="button primary" data-command="connect-rtk">Connect RTK</button>
+            <button class="button danger" data-command="disconnect-rtk">Disconnect RTK</button>
+            <button class="button primary" data-command="connect-ts">Connect Total Station</button>
+            <button class="button danger" data-command="disconnect-ts">Disconnect Total Station</button>
+          </div>
+        </section>
+
+        <section class="control-group" id="snapshotSection" style="display:none">
+          <h3>Latest Snapshot</h3>
+          <div id="summaryCards" class="summary-stack"></div>
+        </section>
+
+        <section class="control-group">
+          <h3>Measure Point</h3>
+
+          <!-- Row 1: trigger + status -->
+          <div class="mp-row mp-top-row">
+            <button class="button primary" id="btnMeasurePoint">Measure Point</button>
+            <span id="mpStatusText" class="mp-status-text">idle</span>
+          </div>
+
+          <!-- Result panel — hidden until coord_ready -->
+          <div id="mpResultPanel" class="mp-result-panel">
+            <div class="mp-coord-grid">
+              <div class="mp-coord-cell"><span class="mp-coord-label">E</span><span id="mpDispE" class="mp-coord-val">—</span></div>
+              <div class="mp-coord-cell"><span class="mp-coord-label">N</span><span id="mpDispN" class="mp-coord-val">—</span></div>
+              <div class="mp-coord-cell"><span class="mp-coord-label">H</span><span id="mpDispH" class="mp-coord-val">—</span></div>
+            </div>
+            <div class="mp-meta-row">
+              <span class="mp-meta-label">Time:</span><span id="mpDispTime" class="mp-meta-val">—</span>
+              <span class="mp-meta-label" style="margin-left:10px">RC:</span><span id="mpDispRc" class="mp-rc">—</span>
+            </div>
+            <div class="mp-name-row">
+              <input id="mpPointName" class="text-input mp-name-input" type="text" placeholder="Point Name (required)" disabled>
+            </div>
+            <div id="mpValError" class="mp-val-error"></div>
+            <div class="mp-action-row">
+              <button class="button primary"    id="btnMpSave"   disabled>Save</button>
+              <button class="button secondary"  id="btnMpCancel">Cancel</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─── Auto Measure panel ────────────────────────────────────── -->
+        <section class="control-group am-panel">
+          <h3>Auto Measure</h3>
+
+          <!-- Config row -->
+          <div class="am-config-grid">
+            <div class="am-field-pair">
+              <label class="am-label" for="amStartName">Start Point Name</label>
+              <input id="amStartName" class="text-input am-input" type="text" placeholder="e.g. P1 or 001">
+            </div>
+            <div class="am-field-pair">
+              <label class="am-label" for="amTargetHeight">Target Height (opt, m)</label>
+              <input id="amTargetHeight" class="text-input am-input" type="number" step="0.001" placeholder="m">
+            </div>
+          </div>
+
+          <!-- Mode selector -->
+          <div class="am-mode-row">
+            <label class="am-radio-label">
+              <input type="radio" id="amModeTime" name="amMode" value="TIME" checked>
+              By Time
+            </label>
+            <label class="am-radio-label">
+              <input type="radio" id="amModeDist" name="amMode" value="DISTANCE">
+              By Distance
+            </label>
+          </div>
+
+          <!-- Time params -->
+          <div id="amTimeParams" class="am-param-row">
+            <label class="am-label" for="amInterval">Interval (s)</label>
+            <input id="amInterval" class="text-input am-input-sm" type="number" min="0.5" step="0.5" value="1">
+          </div>
+
+          <!-- Distance params -->
+          <div id="amDistParams" class="am-param-row" style="display:none">
+            <label class="am-label" for="amDistThreshold">Distance Threshold (m)</label>
+            <input id="amDistThreshold" class="text-input am-input-sm" type="number" min="0.01" step="0.1" value="1">
+          </div>
+
+          <!-- Buttons -->
+          <div class="am-btn-row">
+            <button class="button primary"   id="btnAmStart">Start Auto Measure</button>
+            <button class="button secondary" id="btnAmStop"  disabled>Stop Auto Measure</button>
+          </div>
+          <div class="am-status-row">
+            <span class="am-status-label">Status:</span>
+            <span id="amStatusText" class="am-status-text">idle</span>
+          </div>
+          <div id="amErrorText" class="am-error-text"></div>
+
+          <!-- Live result display -->
+          <div class="am-result-grid">
+            <div class="am-coord-cell"><span class="am-coord-label">E</span><span id="amDispE" class="am-coord-val">—</span></div>
+            <div class="am-coord-cell"><span class="am-coord-label">N</span><span id="amDispN" class="am-coord-val">—</span></div>
+            <div class="am-coord-cell"><span class="am-coord-label">H</span><span id="amDispH" class="am-coord-val">—</span></div>
+          </div>
+          <div class="am-meta-row">
+            <span class="am-meta-label">CoordTime:</span><span id="amDispTime" class="am-meta-val">—</span>
+          </div>
+          <div class="am-stats-row">
+            <span class="am-meta-label">Next Name:</span><span id="amDispNextName" class="am-meta-val">—</span>
+            <span class="am-meta-label" style="margin-left:10px">Last Saved:</span><span id="amDispLastSaved" class="am-meta-val">—</span>
+            <span class="am-meta-label" style="margin-left:10px">Count:</span><span id="amDispCount" class="am-meta-val">0</span>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>Basic Control</h3>
+          <div class="button-grid">
+            <button class="button secondary" data-command="ts-change-face">Change Face</button>
+            <button class="button secondary" data-command="ts-lock-in-track">Lock In / Track</button>
+            <button class="button secondary" data-command="ts-power-search">Power Search</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>ATR Search</h3>
+          <div class="button-grid">
+            <button class="button secondary" id="btnAtrSetting">ATR Setting</button>
+            <button class="button primary" data-command="ts-atr-search">Run</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>PS Window Settings</h3>
+          <div class="button-grid">
+            <button class="button secondary" id="btnPsSetting">Power Search Setting</button>
+            <button class="button primary" data-command="ts-execute-ps">Run</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>Project CRS</h3>
+          <div id="crsSummaryDisplay" class="crs-inline-summary">Not configured (Local Site)</div>
+          <div class="button-grid" style="margin-top:6px">
+            <button class="button secondary" id="btnProjectCRS">Configure CRS</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>Site Calibration</h3>
+          <div class="button-grid">
+            <button class="button secondary" id="btnSiteCalibration">Site Calibration</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>Status Display</h3>
+          <div id="tsActionStatusGrid" class="field-grid compact-grid"></div>
+          <p id="tsControlNote" class="panel-note">Waiting for total station control action...</p>
+        </section>
+
+        <section class="control-group">
+          <h3>Action Result</h3>
+          <pre id="tsCommandResponse" class="response-pane">Control result will appear here.</pre>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="panel-head">
+        <div>
+          <h2>System Log</h2>
+          <p class="panel-note">Newest items stay visible without page refresh.</p>
+        </div>
+        <span id="logHint" class="panel-note">WebSocket live</span>
+      </div>
+      <div id="logList" class="log-list"></div>
+    </section>
+
+    <!-- ─── Point Library panel ──────────────────────────────────────────── -->
+    <section class="panel pt-lib-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Point Library</h2>
+          <p class="panel-note">RTS measured points saved to this project.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span id="ptLibCount" class="panel-note">0 points</span>
+          <button id="btnExportCsv" class="button secondary" style="font-size:12px;padding:4px 12px">Export CSV</button>
+        </div>
+      </div>
+      <div class="pt-lib-table-wrap">
+        <table class="pt-lib-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>E</th>
+              <th>N</th>
+              <th>H</th>
+              <th>Source</th>
+              <th>Measured At</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ptLibTableBody">
+            <tr><td colspan="7" class="pt-lib-empty">No points saved yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ATR Setting Modal — must be at body level for position:fixed to cover full viewport -->
+  <div id="modalAtr" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>ATR Search Parameters</h3>
+        <button class="modal-close" data-modal-close="modalAtr">&times;</button>
+      </div>
+      <div class="input-stack">
+        <label class="input-label" for="atrHorizontalAngle">Horizontal Angle (degree)</label>
+        <input id="atrHorizontalAngle" class="text-input" type="text" placeholder="e.g. 40, 40°, -5.5">
+        <label class="input-label" for="atrVerticalAngle">Vertical Angle (degree)</label>
+        <input id="atrVerticalAngle" class="text-input" type="text" placeholder="e.g. 10, 10°, 0.5">
+        <p class="panel-note">Input angles in degree (will auto-convert to radians on Save).</p>
+      </div>
+      <div class="modal-actions">
+        <button class="button primary" id="btnAtrSave">Save</button>
+        <button class="button secondary" data-modal-close="modalAtr">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PS Window Setting Modal — must be at body level for position:fixed to cover full viewport -->
+  <div id="modalPs" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>PS Window Parameters</h3>
+        <button class="modal-close" data-modal-close="modalPs">&times;</button>
+      </div>
+      <div class="input-stack">
+        <label class="input-label" for="psCenterHz">dCenterHz (degree)</label>
+        <input id="psCenterHz" class="text-input" type="text" placeholder="e.g. 40, 40°, -5.5">
+        <label class="input-label" for="psCenterV">dCenterV (degree)</label>
+        <input id="psCenterV" class="text-input" type="text" placeholder="e.g. 10, 10°, 0.5">
+        <label class="input-label" for="psRangeHz">dRangeHz (degree)</label>
+        <input id="psRangeHz" class="text-input" type="text" placeholder="e.g. 5, 5°, 2.5">
+        <label class="input-label" for="psRangeV">dRangeV (degree)</label>
+        <input id="psRangeV" class="text-input" type="text" placeholder="e.g. 5, 5°, 2.5">
+        <p class="panel-note">Input angles in degree (will auto-convert to radians). Format: 40, 40°, -5.5 all allowed.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="button primary" id="btnPsSave">Save &amp; Set Window</button>
+        <button class="button secondary" data-modal-close="modalPs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project CRS Modal — must be at body level for position:fixed to cover full viewport -->
+  <div id="modalProjectCRS" class="modal-overlay">
+    <div class="modal-dialog crs-dialog">
+      <div class="modal-head">
+        <h3>Project Coordinate System</h3>
+        <button class="modal-close" data-modal-close="modalProjectCRS">&times;</button>
+      </div>
+      <div class="crs-modal-body">
+
+        <div class="crs-field">
+          <label class="input-label" for="crsPresetSelect">Quick Preset</label>
+          <select id="crsPresetSelect" class="text-input crs-select-wide"></select>
+        </div>
+
+        <div class="crs-grid">
+          <div class="crs-field">
+            <label class="input-label" for="crsDatumCode">Datum</label>
+            <select id="crsDatumCode" class="text-input">
+              <option value="CGCS2000">CGCS2000</option>
+              <option value="BEIJING54">Beijing 1954</option>
+              <option value="XIAN80">Xian 1980</option>
+              <option value="WGS84">WGS84</option>
+              <option value="LOCAL_SITE">Local Site</option>
+            </select>
+          </div>
+          <div class="crs-field">
+            <label class="input-label" for="crsZoneWidth">Zone Width</label>
+            <select id="crsZoneWidth" class="text-input">
+              <option value="3">3° (Gauss-Kruger 3°)</option>
+              <option value="6">6° (Gauss-Kruger 6°)</option>
+              <option value="0">None (Local Site)</option>
+            </select>
+          </div>
+          <div class="crs-field" id="crsCMField">
+            <label class="input-label" for="crsCentralMeridian">Central Meridian (°)</label>
+            <input id="crsCentralMeridian" class="text-input" type="number" placeholder="e.g. 120" min="73" max="135" step="3">
+          </div>
+          <div class="crs-field">
+            <label class="input-label" for="crsHeightMode">Height Mode</label>
+            <select id="crsHeightMode" class="text-input">
+              <option value="ELLIPSOIDAL">Ellipsoidal</option>
+              <option value="ORTHOMETRIC">Orthometric</option>
+              <option value="LOCAL_HEIGHT">Local Height</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="crsSummaryPreview" class="crs-summary-box">—</div>
+        <p class="panel-note" style="margin-top:6px">After Apply, all BLH projections (RTK capture, .loc import) will use this CRS.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="button primary" id="btnCRSApply">Apply</button>
+        <button class="button secondary" data-modal-close="modalProjectCRS">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Site Calibration Modal — must be at body level for position:fixed to cover full viewport -->
+  <div id="modalCalib" class="modal-overlay">
+    <div class="modal-dialog calib-dialog">
+      <div class="modal-head">
+        <h3>Site Calibration</h3>
+        <button class="modal-close" data-modal-close="modalCalib">&times;</button>
+      </div>
+      <div class="calib-body">
+
+        <!-- A. Import -->
+        <section class="calib-section">
+          <h4>Import Control Points</h4>
+          <div class="calib-import-row">
+            <input type="file" id="calibFileInput" accept=".loc,.csv,.txt" class="calib-file-input">
+            <button class="button secondary" id="btnCalibImport">Import</button>
+            <button class="button secondary" id="btnCalibAddPoint">+ Row</button>
+          </div>
+          <div id="calibImportStatus" class="panel-note" style="margin-top:6px"></div>
+        </section>
+
+        <!-- B. Point Table -->
+        <section class="calib-section">
+          <h4>Control Points</h4>
+          <div class="calib-table-wrap">
+            <table class="calib-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th title="Source latitude">Src B</th>
+                  <th title="Source longitude">Src L</th>
+                  <th title="Source ellipsoidal height">Src H</th>
+                  <th title="Target easting">Tgt E</th>
+                  <th title="Target northing">Tgt N</th>
+                  <th title="Target height">Tgt H</th>
+                  <th title="Use Horizontal">Hz</th>
+                  <th title="Use Vertical">Vt</th>
+                  <th title="Enabled">En</th>
+                  <th>H-Res</th><th>V-Res</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="calibPointsTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- C. Results -->
+        <div class="calib-results-grid">
+          <section class="calib-result-panel">
+            <h4>Horizontal (4-param)</h4>
+            <div id="calibHorizResults">—</div>
+          </section>
+          <section class="calib-result-panel">
+            <h4>Vertical &nbsp;
+              <select id="calibVertMode" class="calib-select">
+                <option value="constant">Constant</option>
+                <option value="plane" selected>Plane</option>
+              </select>
+            </h4>
+            <div id="calibVertResults">—</div>
+          </section>
+        </div>
+
+        <div id="calibCalcErrors" class="calib-err-text"></div>
+
+        <!-- Debug panel — collapsible, shows full calculation chain per point -->
+        <details id="calibDebugDetails" style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-dim);user-select:none">▶ Debug: Full Calculation Chain</summary>
+          <div id="calibDebugContent" class="calib-debug-content"></div>
+        </details>
+      </div>
+
+      <div class="modal-actions">
+        <button class="button secondary" id="btnCalibRecalculate">Recalculate</button>
+        <button class="button primary" id="btnCalibApply" disabled>Apply to Project</button>
+        <button class="button secondary" data-modal-close="modalCalib">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/coordinateSystem.js"></script>
+  <script src="/static/calibration.js"></script>
+  <script src="/static/pointLibrary.js"></script>
+  <script src="/static/measurePoint.js"></script>
+  <script src="/static/autoMeasure.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+﻿server:
+  host: 127.0.0.1
+  port: 8010
+
+database:
+  sqlite_path: data/app-smoke.db
+
+logging:
+  level: INFO
+  file: logs/app-smoke.log
+
+devices:
+  - id: rtk_tcp_smoke
+    name: RTK TCP Smoke Server
+    type: rtk
+    enabled: true
+    protocol: tcp_server
+    ip: 127.0.0.1
+    port: 9011
+    reconnect_interval: 1
+    timeout: 10
+    parse_rules: {}
+
+  - id: ts_smoke_disabled
+    name: TS Disabled
+    type: total_station
+    enabled: false
+    protocol: generic_ascii
+    ip: 127.0.0.1
+    port: 9199
+    reconnect_interval: 1
+    timeout: 5
+    parse_rules:
+      mode: key_value
+      delimiter: ","
+      kv_separator: "="
+
+websocket:
+  enabled: true
+
+storage:
+  save_raw_messages: true
+  save_parsed_messages: true
